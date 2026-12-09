@@ -10,21 +10,23 @@ export default function JusticeScene() {
     const camera = new THREE.PerspectiveCamera(31, 1, 0.1, 100);
     camera.position.set(0, 1.35, 9.4);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
     el.appendChild(renderer.domElement);
 
     scene.add(new THREE.HemisphereLight(0xe8efff, 0x24190d, 1.9));
-    const key = new THREE.DirectionalLight(0xffe4b6, 4.2); key.position.set(4, 7, 6); scene.add(key);
+    const key = new THREE.DirectionalLight(0xffe4b6, 5.2); key.position.set(4, 7, 6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); scene.add(key);
     const fill = new THREE.DirectionalLight(0x9eb9db, 2.0); fill.position.set(-5, 2, 4); scene.add(fill);
     const rim = new THREE.PointLight(0xd6a65c, 42, 13); rim.position.set(1, 3, -3); scene.add(rim);
     const front = new THREE.PointLight(0xffdca0, 18, 10); front.position.set(0, 0, 5); scene.add(front);
 
-    const bronze = new THREE.MeshStandardMaterial({ color: 0x96703f, metalness: .78, roughness: .34 });
-    const gold = new THREE.MeshStandardMaterial({ color: 0xc29a58, metalness: .84, roughness: .25 });
-    const highlight = new THREE.MeshStandardMaterial({ color: 0xe4c487, metalness: .8, roughness: .22 });
+    const bronze = new THREE.MeshStandardMaterial({ color: 0x96703f, metalness: .86, roughness: .25 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xc29a58, metalness: .9, roughness: .19 });
+    const highlight = new THREE.MeshStandardMaterial({ color: 0xe4c487, metalness: .92, roughness: .16 });
     const shadowGold = new THREE.MeshStandardMaterial({ color: 0x594027, metalness: .72, roughness: .4 });
     const patina = new THREE.MeshStandardMaterial({ color: 0x243d3a, metalness: .58, roughness: .48 });
     const statue = new THREE.Group(); scene.add(statue);
@@ -35,20 +37,20 @@ export default function JusticeScene() {
       parent.add(o); return o;
     }
     function sphere(p, scale, material = bronze, parent = statue) {
-      const o = mesh(new THREE.SphereGeometry(1, 36, 28), material, parent, p);
+      const o = mesh(new THREE.SphereGeometry(1, 64, 48), material, parent, p);
       o.scale.set(...scale); return o;
     }
     function rod(a, b, r1, r2, material = bronze, parent = statue, radial = 24) {
       const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
       const d = new THREE.Vector3().subVectors(B, A);
-      const o = mesh(new THREE.CylinderGeometry(r2, r1, d.length(), radial, 1), material, parent,
+      const o = mesh(new THREE.CylinderGeometry(r2, r1, d.length(), Math.max(radial, 32), 4), material, parent,
         A.clone().add(B).multiplyScalar(.5).toArray());
       o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d.normalize());
       return o;
     }
     function curveTube(points, radius, material, parent = statue, segments = 40) {
       const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
-      return mesh(new THREE.TubeGeometry(curve, segments, radius, 8, false), material, parent);
+      return mesh(new THREE.TubeGeometry(curve, segments * 2, radius, 12, false), material, parent);
     }
 
     // A layered pedestal gives the sculpture a museum-bronze finish.
@@ -66,7 +68,7 @@ export default function JusticeScene() {
       [0.15,-2.0],[.31,-1.91],[.43,-1.72],[.48,-1.45],[.43,-1.12],
       [.35,-.78],[.31,-.38],[.36,-.08],[.43,.22],[.36,.42],[.25,.55],[.18,.58]
     ].map(([x,y])=>new THREE.Vector2(x,y));
-    mesh(new THREE.LatheGeometry(gownProfile, 64), bronze, statue, [0,0,0]);
+    mesh(new THREE.LatheGeometry(gownProfile, 128), bronze, statue, [0,0,0]);
     // Broad robe panels and raised folds catch the warm key light.
     for (let i=0;i<13;i++) {
       const a=i/13*Math.PI*2;
@@ -133,8 +135,8 @@ export default function JusticeScene() {
       rod([x,1.43,.02],[x,1.03,.02],.018,.014,highlight,statue,12);
       curveTube([[x,1.03,.02],[x-.22,.82,.02],[x-.28,.57,.02]],.012,highlight);
       curveTube([[x,1.03,.02],[x+.22,.82,.02],[x+.28,.57,.02]],.012,highlight);
-      mesh(new THREE.CylinderGeometry(.31,.24,.065,48),gold,statue,[x,.54,.02]);
-      mesh(new THREE.TorusGeometry(.27,.018,10,48),highlight,statue,[x,.58,.02]);
+      mesh(new THREE.CylinderGeometry(.31,.24,.065,96),gold,statue,[x,.54,.02]);
+      mesh(new THREE.TorusGeometry(.27,.018,16,96),highlight,statue,[x,.58,.02]);
       sphere([x,.49,.02],[.22,.018,.18],shadowGold);
     }
     for(let i=0;i<5;i++){
@@ -157,8 +159,11 @@ export default function JusticeScene() {
       mesh(new THREE.SphereGeometry(s,6,6),m,ambientDust,[(Math.random()-.5)*4.8,(Math.random()-.5)*4.5,(Math.random()-.5)*2-1]);
     }
 
-    let target=0,current=0,dragging=false,lastX=0;
-    const down=e=>{dragging=true;lastX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId);};
+    // The statue completes one deliberate 360-degree reveal, then holds still.
+    // Pointer dragging remains available after the automatic turn has finished.
+    let target=0,current=0,dragging=false,lastX=0,autoSpin=true;
+    const spinDuration=9;
+    const down=e=>{dragging=true;autoSpin=false;lastX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId);};
     const move=e=>{if(dragging){target+=(e.clientX-lastX)*.008;lastX=e.clientX;}};
     const up=()=>{dragging=false;};
     renderer.domElement.addEventListener("pointerdown",down);
@@ -171,12 +176,27 @@ export default function JusticeScene() {
     const animate=()=>{
       frame=requestAnimationFrame(animate);
       const t=clock.getElapsedTime();
-      if(!dragging) target+=.0018;
-      current+=(target-current)*.055;
-      statue.rotation.y=current;
-      statue.position.y=Math.sin(t*.7)*.025;
-      orbit.rotation.y=-t*.18;
-      ambientDust.rotation.y=-t*.018;
+      if(autoSpin && !dragging) {
+        const progress=Math.min(t/spinDuration,1);
+        const eased=1-Math.pow(1-progress,3);
+        current=Math.PI*2*eased;
+        statue.rotation.y=current;
+        if(progress>=1) {
+          current=Math.PI*2;
+          target=current;
+          statue.rotation.y=current;
+          autoSpin=false;
+        }
+      } else if(!dragging) {
+        current+=(target-current)*.055;
+        statue.rotation.y=current;
+      } else {
+        current=target;
+        statue.rotation.y=current;
+      }
+      // Keep the surrounding chainwork and atmospheric particles stationary
+      // so the completed 360-degree turn is the only automatic rotation.
+      statue.position.y=Math.sin(t*.7)*.012;
       renderer.render(scene,camera);
     };
     animate();
