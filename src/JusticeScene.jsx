@@ -4,84 +4,196 @@ import * as THREE from "three";
 export default function JusticeScene() {
   const host = useRef(null);
   useEffect(() => {
-    const element = host.current;
-    if (!element) return;
+    const el = host.current;
+    if (!el) return;
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-    camera.position.set(0, 2.25, 8.8);
+    const camera = new THREE.PerspectiveCamera(31, 1, 0.1, 100);
+    camera.position.set(0, 1.35, 9.4);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
-    element.appendChild(renderer.domElement);
-    scene.add(new THREE.HemisphereLight(0xdceaff, 0x172337, 2.1));
-    const key = new THREE.DirectionalLight(0xffe3ad, 3.3); key.position.set(4, 7, 6); scene.add(key);
-    const rim = new THREE.PointLight(0x79b9ff, 35, 12); rim.position.set(-4, 2, 1); scene.add(rim);
-    const warm = new THREE.PointLight(0xc6a15b, 24, 10); warm.position.set(2, -1, 4); scene.add(warm);
-    const gold = new THREE.MeshStandardMaterial({ color: 0xb58a4a, metalness: .82, roughness: .28 });
-    const bright = new THREE.MeshStandardMaterial({ color: 0xe0bd78, metalness: .8, roughness: .22 });
-    const shadow = new THREE.MeshStandardMaterial({ color: 0x70512c, metalness: .72, roughness: .38 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x142338, metalness: .55, roughness: .35 });
+    renderer.toneMappingExposure = 1.12;
+    el.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xe8efff, 0x24190d, 1.9));
+    const key = new THREE.DirectionalLight(0xffe4b6, 4.2); key.position.set(4, 7, 6); scene.add(key);
+    const fill = new THREE.DirectionalLight(0x9eb9db, 2.0); fill.position.set(-5, 2, 4); scene.add(fill);
+    const rim = new THREE.PointLight(0xd6a65c, 42, 13); rim.position.set(1, 3, -3); scene.add(rim);
+    const front = new THREE.PointLight(0xffdca0, 18, 10); front.position.set(0, 0, 5); scene.add(front);
+
+    const bronze = new THREE.MeshStandardMaterial({ color: 0x96703f, metalness: .78, roughness: .34 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xc29a58, metalness: .84, roughness: .25 });
+    const highlight = new THREE.MeshStandardMaterial({ color: 0xe4c487, metalness: .8, roughness: .22 });
+    const shadowGold = new THREE.MeshStandardMaterial({ color: 0x594027, metalness: .72, roughness: .4 });
+    const patina = new THREE.MeshStandardMaterial({ color: 0x243d3a, metalness: .58, roughness: .48 });
     const statue = new THREE.Group(); scene.add(statue);
-    function add(geometry, material, parent = statue, position = [0,0,0], rotation = [0,0,0]) {
-      const obj = new THREE.Mesh(geometry, material); obj.position.set(...position); obj.rotation.set(...rotation);
-      obj.castShadow = true; obj.receiveShadow = true; parent.add(obj); return obj;
+
+    function mesh(geometry, material, parent = statue, p = [0,0,0], r = [0,0,0]) {
+      const o = new THREE.Mesh(geometry, material);
+      o.position.set(...p); o.rotation.set(...r); o.castShadow = true; o.receiveShadow = true;
+      parent.add(o); return o;
     }
-    function chainLink(parent, position, scale = 1, rotation = 0, material = bright) {
-      const group = new THREE.Group(); group.position.set(...position); group.rotation.y = rotation; parent.add(group);
-      add(new THREE.TorusGeometry(.22 * scale, .075 * scale, 12, 28), material, group, [0,0,0], [Math.PI/2,0,0]);
+    function sphere(p, scale, material = bronze, parent = statue) {
+      const o = mesh(new THREE.SphereGeometry(1, 36, 28), material, parent, p);
+      o.scale.set(...scale); return o;
     }
-    add(new THREE.CylinderGeometry(1.12,1.28,.25,64), dark, statue, [0,-2.45,0]);
-    add(new THREE.CylinderGeometry(.92,1.05,.18,64), bright, statue, [0,-2.25,0]);
-    add(new THREE.CylinderGeometry(.78,.9,.22,64), shadow, statue, [0,-2.05,0]);
-    add(new THREE.BoxGeometry(1.1,.12,.82), gold, statue, [0,-1.89,0]);
-    const profile = [new THREE.Vector2(.18,-1.82),new THREE.Vector2(.34,-1.72),new THREE.Vector2(.4,-1.25),new THREE.Vector2(.31,-.78),new THREE.Vector2(.25,-.36),new THREE.Vector2(.35,.12),new THREE.Vector2(.38,.48),new THREE.Vector2(.23,.7),new THREE.Vector2(.16,.75)];
-    add(new THREE.LatheGeometry(profile,48), gold);
-    add(new THREE.TorusGeometry(.32,.045,10,40), bright, statue, [0,-.38,0], [Math.PI/2,0,0]);
-    add(new THREE.SphereGeometry(.22,24,18), gold, statue, [0,.77,0]);
-    add(new THREE.CylinderGeometry(.105,.12,.25,24), bright, statue, [0,1.02,0]);
-    add(new THREE.SphereGeometry(.19,28,24), bright, statue, [0,1.25,0]);
-    add(new THREE.ConeGeometry(.045,.13,12), gold, statue, [0,1.25,.19], [Math.PI/2,0,0]);
-    add(new THREE.SphereGeometry(.205,24,14,0,Math.PI*2,0,Math.PI/2), shadow, statue, [0,1.34,0]);
-    add(new THREE.TorusGeometry(.205,.035,10,32), bright, statue, [0,1.38,0]);
-    for (let i=0;i<7;i++) { const a=i/7*Math.PI*2; add(new THREE.ConeGeometry(.055,.48,5),bright,statue,[Math.cos(a)*.29,1.63+Math.sin(a)*.08,Math.sin(a)*.29],[Math.sin(a)*.45,0,-Math.cos(a)*.45]); }
-    function rod(a,b,r1,r2,material=gold) {
-      const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),direction=new THREE.Vector3().subVectors(B,A);
-      const cylinder=add(new THREE.CylinderGeometry(r2,r1,direction.length(),16),material,statue,A.clone().add(B).multiplyScalar(.5).toArray());
-      cylinder.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
+    function rod(a, b, r1, r2, material = bronze, parent = statue, radial = 24) {
+      const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+      const d = new THREE.Vector3().subVectors(B, A);
+      const o = mesh(new THREE.CylinderGeometry(r2, r1, d.length(), radial, 1), material, parent,
+        A.clone().add(B).multiplyScalar(.5).toArray());
+      o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d.normalize());
+      return o;
     }
-    rod([-.27,.55,0],[-.7,.95,0],.12,.095); rod([-.7,.95,0],[-.92,1.72,0],.095,.075);
-    add(new THREE.SphereGeometry(.1,16,12),bright,statue,[-.92,1.72,0]);
-    rod([.28,.52,0],[.62,.15,.02],.12,.09); rod([.62,.15,.02],[.65,-.75,.02],.09,.07);
-    add(new THREE.BoxGeometry(.42,.72,.13),shadow,statue,[.69,-.95,.04],[0,0,-.1]);
-    add(new THREE.BoxGeometry(.45,.05,.15),bright,statue,[.69,-.59,.04],[0,0,-.1]);
-    rod([-.92,1.68,0],[-1.04,2.22,0],.045,.04,bright);
-    add(new THREE.CylinderGeometry(.2,.09,.22,24),bright,statue,[-1.04,2.25,0]);
-    add(new THREE.ConeGeometry(.16,.46,24),gold,statue,[-1.04,2.58,0]);
-    add(new THREE.SphereGeometry(.09,16,12),bright,statue,[-1.04,2.79,0]);
+    function curveTube(points, radius, material, parent = statue, segments = 40) {
+      const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+      return mesh(new THREE.TubeGeometry(curve, segments, radius, 8, false), material, parent);
+    }
+
+    // A layered pedestal gives the sculpture a museum-bronze finish.
+    mesh(new THREE.CylinderGeometry(1.05, 1.16, .22, 72), shadowGold, statue, [0,-2.55,0]);
+    mesh(new THREE.CylinderGeometry(.98, 1.05, .12, 72), patina, statue, [0,-2.39,0]);
+    mesh(new THREE.CylinderGeometry(.84,.96,.22,72), gold, statue, [0,-2.22,0]);
+    mesh(new THREE.CylinderGeometry(.72,.82,.12,72), highlight, statue, [0,-2.05,0]);
+    for (let i=0;i<32;i++) {
+      const a=i/32*Math.PI*2;
+      sphere([Math.cos(a)*.91,-2.38,Math.sin(a)*.91],[.025,.025,.025],highlight);
+    }
+
+    // Full-length draped gown, shaped as a continuous sculptural volume.
+    const gownProfile = [
+      [0.15,-2.0],[.31,-1.91],[.43,-1.72],[.48,-1.45],[.43,-1.12],
+      [.35,-.78],[.31,-.38],[.36,-.08],[.43,.22],[.36,.42],[.25,.55],[.18,.58]
+    ].map(([x,y])=>new THREE.Vector2(x,y));
+    mesh(new THREE.LatheGeometry(gownProfile, 64), bronze, statue, [0,0,0]);
+    // Broad robe panels and raised folds catch the warm key light.
+    for (let i=0;i<13;i++) {
+      const a=i/13*Math.PI*2;
+      const x=Math.sin(a), z=Math.cos(a);
+      curveTube([
+        [x*.24,.48,z*.24],[x*.33,-.12,z*.34],
+        [x*.39,-.82,z*.42],[x*(.44+(.025*(i%3))),-1.72,z*.48]
+      ], .018, i%3===0?highlight:gold);
+    }
+    // Draped mantle over the shoulders.
+    const mantle = new THREE.Group(); statue.add(mantle);
+    sphere([0,.38,0],[.48,.22,.31],gold,mantle);
     for (let i=0;i<9;i++) {
-      const x=-.27+i*.067;
-      const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x*.65,.35,.29),new THREE.Vector3(x,.0,.34),new THREE.Vector3(x*1.5,-.7,.39),new THREE.Vector3(x*2,-1.55,.38)]);
-      add(new THREE.TubeGeometry(curve,24,.012,6,false),bright);
+      const x=-.36+i*.09;
+      curveTube([[x,.47,.22],[x*1.12,.23,.31],[x*1.2,-.1,.34],[x*1.15,-.38,.3]],.022,i%2?bronze:highlight,mantle,24);
     }
-    const chain=new THREE.Group(); statue.add(chain);
-    for(let i=0;i<28;i++){const a=i/28*Math.PI*2;chainLink(chain,[Math.cos(a)*1.18,-1.78,Math.sin(a)*.68],.78,i%2?Math.PI/2:0,i%3?bright:gold);}
-    const drape=new THREE.Group(); statue.add(drape);
-    for(let i=0;i<15;i++){const t=i/14,x=-1.65+t*3.3,y=-.15-Math.sin(t*Math.PI)*.75;chainLink(drape,[x,y,-.42],.68,i%2?Math.PI/2:0,i%3?bright:shadow);}
-    chainLink(statue,[-1.45,-1.1,.65],1.35,.15,bright); chainLink(statue,[1.45,-1.1,.65],1.35,1.5,gold);
-    const particles=new THREE.Group();scene.add(particles);
-    for(let i=0;i<90;i++){const s=.008+Math.random()*.018,material=(i%3?bright:gold).clone();material.transparent=true;material.opacity=.25+Math.random()*.55;add(new THREE.SphereGeometry(s,6,6),material,particles,[(Math.random()-.5)*5,(Math.random()-.5)*5,(Math.random()-.5)*2-1]);}
+    mesh(new THREE.TorusGeometry(.36,.035,12,48),highlight,statue,[0,-.32,0],[Math.PI/2,0,0]);
+
+    // Neck, natural head silhouette, chin, nose, lips and hair.
+    rod([0,.45,0],[0,.91,0],.14,.12,bronze);
+    sphere([0,1.18,0],[.235,.32,.205],bronze);
+    sphere([0,.99,.09],[.16,.13,.16],gold);
+    sphere([0,1.23,.195],[.045,.09,.055],highlight); // nose bridge
+    sphere([0,1.13,.215],[.065,.025,.04],shadowGold); // lips
+    sphere([-.085,1.25,.178],[.035,.025,.025],shadowGold);
+    sphere([.085,1.25,.178],[.035,.025,.025],shadowGold);
+    // Blindfold: curved band across the eyes with tied ribbons.
+    const band = mesh(new THREE.TorusGeometry(.205,.045,12,64),highlight,statue,[0,1.31,.015],[Math.PI/2,0,0]);
+    band.scale.set(1,.72,1);
+    curveTube([[-.18,1.31,.11],[-.32,1.34,.05],[-.43,1.27,-.02]],.025,gold);
+    curveTube([[.18,1.31,.11],[.31,1.34,.04],[.42,1.28,-.03]],.025,gold);
+    // Hair cap and individually carved locks.
+    sphere([0,1.42,-.025],[.245,.17,.22],shadowGold);
+    for(let i=0;i<11;i++){
+      const x=-.21+i*.042;
+      curveTube([[x,1.48,-.02],[x*1.12,1.36,.13],[x*1.18,1.15,.16],[x*1.1,.94,.12]],.018,i%3?bronze:highlight,statue,20);
+    }
+
+    // Left arm raised to support the scales; right arm holds the sword.
+    sphere([-.34,.38,.02],[.2,.18,.2],gold);
+    rod([-.34,.4,.02],[-.57,.68,.02],.13,.105,bronze);
+    sphere([-.58,.69,.02],[.12,.13,.12],bronze);
+    rod([-.58,.69,.02],[-.68,1.26,.02],.09,.065,bronze);
+    sphere([-.68,1.29,.02],[.085,.12,.075],gold);
+    for(let i=0;i<4;i++) rod([-.72+i*.035,1.31,.04],[-.75+i*.04,1.44,.04],.022,.016,highlight,statue,12);
+
+    sphere([.34,.35,.02],[.19,.18,.2],gold);
+    rod([.34,.37,.02],[.55,.1,.02],.13,.105,bronze);
+    sphere([.56,.09,.02],[.11,.12,.1],bronze);
+    rod([.56,.09,.02],[.61,-.48,.02],.09,.065,bronze);
+    sphere([.61,-.49,.02],[.09,.12,.08],gold);
+
+    // Sword, with a tapered blade and ornate crossguard.
+    rod([.61,-.53,.02],[.61,-1.7,.02],.055,.008,highlight,statue,16);
+    rod([.42,-.55,.02],[.8,-.55,.02],.035,.035,gold);
+    rod([.61,-.68,.02],[.61,-.94,.02],.055,.05,shadowGold);
+    sphere([.61,-.98,.02],[.075,.08,.07],highlight);
+
+    // Scales: a finely detailed crossbeam, suspension chains and two pans.
+    rod([-.68,1.43,.02],[.72,1.43,.02],.045,.04,highlight);
+    sphere([0,1.43,.02],[.1,.1,.1],gold);
+    for (const side of [-1,1]) {
+      const x=side*.68;
+      rod([x,1.43,.02],[x,1.03,.02],.018,.014,highlight,statue,12);
+      curveTube([[x,1.03,.02],[x-.22,.82,.02],[x-.28,.57,.02]],.012,highlight);
+      curveTube([[x,1.03,.02],[x+.22,.82,.02],[x+.28,.57,.02]],.012,highlight);
+      mesh(new THREE.CylinderGeometry(.31,.24,.065,48),gold,statue,[x,.54,.02]);
+      mesh(new THREE.TorusGeometry(.27,.018,10,48),highlight,statue,[x,.58,.02]);
+      sphere([x,.49,.02],[.22,.018,.18],shadowGold);
+    }
+    for(let i=0;i<5;i++){
+      const x=-.58+i*.29;
+      sphere([x,1.43,.02],[.025,.025,.025],highlight);
+    }
+
+    // Subtle decorative chainwork around the pedestal, separate from the figure.
+    const orbit = new THREE.Group(); statue.add(orbit);
+    for(let i=0;i<42;i++){
+      const a=i/42*Math.PI*2;
+      const link=new THREE.Group(); link.position.set(Math.cos(a)*1.12,-1.88,Math.sin(a)*.72);
+      link.rotation.y=a; orbit.add(link);
+      mesh(new THREE.TorusGeometry(.075,.022,8,18),i%3?highlight:gold,link,[0,0,0],[Math.PI/2,0,0]);
+    }
+    const ambientDust = new THREE.Group(); scene.add(ambientDust);
+    for(let i=0;i<65;i++){
+      const s=.006+Math.random()*.012;
+      const m=new THREE.MeshStandardMaterial({color:i%2?0xd9bd82:0x9fb7c9,metalness:.55,roughness:.35,transparent:true,opacity:.25+Math.random()*.35});
+      mesh(new THREE.SphereGeometry(s,6,6),m,ambientDust,[(Math.random()-.5)*4.8,(Math.random()-.5)*4.5,(Math.random()-.5)*2-1]);
+    }
+
     let target=0,current=0,dragging=false,lastX=0;
-    const pointerDown=e=>{dragging=true;lastX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId);};
-    const pointerMove=e=>{if(dragging){target+=(e.clientX-lastX)*.009;lastX=e.clientX;}};
-    const pointerUp=()=>{dragging=false;};
-    renderer.domElement.addEventListener("pointerdown",pointerDown);renderer.domElement.addEventListener("pointermove",pointerMove);renderer.domElement.addEventListener("pointerup",pointerUp);renderer.domElement.addEventListener("pointercancel",pointerUp);
-    const resize=()=>{const width=element.clientWidth,height=element.clientHeight;renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();};
-    const observer=new ResizeObserver(resize);observer.observe(element);resize();
+    const down=e=>{dragging=true;lastX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId);};
+    const move=e=>{if(dragging){target+=(e.clientX-lastX)*.008;lastX=e.clientX;}};
+    const up=()=>{dragging=false;};
+    renderer.domElement.addEventListener("pointerdown",down);
+    renderer.domElement.addEventListener("pointermove",move);
+    renderer.domElement.addEventListener("pointerup",up);
+    renderer.domElement.addEventListener("pointercancel",up);
+    const resize=()=>{const w=Math.max(1,el.clientWidth),h=Math.max(1,el.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+    const observer=new ResizeObserver(resize);observer.observe(el);resize();
     let frame;const clock=new THREE.Clock();
-    const animate=()=>{frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();if(!dragging)target+=.0025;current+=(target-current)*.06;statue.rotation.y=current;statue.position.y=Math.sin(t*.8)*.035;particles.rotation.y=-t*.025;renderer.render(scene,camera);};animate();
-    return ()=>{cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener("pointerdown",pointerDown);renderer.domElement.removeEventListener("pointermove",pointerMove);renderer.domElement.removeEventListener("pointerup",pointerUp);renderer.domElement.removeEventListener("pointercancel",pointerUp);scene.traverse(obj=>{if(obj.geometry)obj.geometry.dispose();});renderer.dispose();renderer.domElement.remove();};
+    const animate=()=>{
+      frame=requestAnimationFrame(animate);
+      const t=clock.getElapsedTime();
+      if(!dragging) target+=.0018;
+      current+=(target-current)*.055;
+      statue.rotation.y=current;
+      statue.position.y=Math.sin(t*.7)*.025;
+      orbit.rotation.y=-t*.18;
+      ambientDust.rotation.y=-t*.018;
+      renderer.render(scene,camera);
+    };
+    animate();
+    return ()=>{
+      cancelAnimationFrame(frame);observer.disconnect();
+      renderer.domElement.removeEventListener("pointerdown",down);
+      renderer.domElement.removeEventListener("pointermove",move);
+      renderer.domElement.removeEventListener("pointerup",up);
+      renderer.domElement.removeEventListener("pointercancel",up);
+      scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});
+      renderer.dispose();renderer.domElement.remove();
+    };
   }, []);
-  return <div className="statue-stage" aria-label="Rotating three-dimensional Lady Justice statue"><div className="stage-glow"/><div className="stage-ring ring-one"/><div className="stage-ring ring-two"/><div ref={host} className="three-host"/><div className="stage-caption"><span>01 / 03</span><span>THE SYMBOL OF JUSTICE</span></div><div className="drag-hint">↔ &nbsp; DRAG TO ROTATE</div></div>;
+  return <div className="statue-stage" aria-label="Rotating three-dimensional bronze Lady Justice statue">
+    <div className="stage-glow"/><div className="stage-ring ring-one"/><div className="stage-ring ring-two"/>
+    <div ref={host} className="three-host"/>
+    <div className="stage-caption"><span>01 / 03</span><span>THE SYMBOL OF JUSTICE</span></div>
+    <div className="drag-hint">↔ &nbsp; DRAG TO ROTATE</div>
+  </div>;
 }
