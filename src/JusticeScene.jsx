@@ -3,8 +3,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
-const MODEL_URL = "https://raw.githubusercontent.com/nicholasmoyo942-netizen/UBLS-Website/main/aiprintgen_Bronze%20Lady%20Justice%20Statue%20with%20Scales%20and%20Sword-preview.glb";
-
+const MODEL_URL = "aiprintgen_Bronze Lady Justice Statue with Scales and Sword-preview"
 export default function JusticeScene() {
   const host = useRef(null);
 
