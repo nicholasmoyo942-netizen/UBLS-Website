@@ -39,7 +39,7 @@ export default function JusticeScene() {
     gltfLoader.setMeshoptDecoder(MeshoptDecoder);
     let loadedModel = null;
     gltfLoader.load(
-      `${import.meta.env.BASE_URL}models/lady-justice.glb`,
+      "https://cdn.jsdelivr.net/gh/nicholasmoyo942-netizen/UBLS-Website@main/aiprintgen_Bronze%20Lady%20Justice%20Statue%20with%20Scales%20and%20Sword-preview.glb",
       (gltf) => {
         loadedModel = gltf.scene;
         loadedModel.updateMatrixWorld(true);
