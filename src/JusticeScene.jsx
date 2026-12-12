@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 export default function JusticeScene() {
   const host = useRef(null);
@@ -30,6 +32,51 @@ export default function JusticeScene() {
     const shadowGold = new THREE.MeshStandardMaterial({ color: 0x594027, metalness: .72, roughness: .4 });
     const patina = new THREE.MeshStandardMaterial({ color: 0x243d3a, metalness: .58, roughness: .48 });
     const statue = new THREE.Group(); scene.add(statue);
+
+    // Load the supplied high-detail Lady Justice GLB. The procedural sculpture
+    // remains visible as a fallback until the external model has loaded.
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+    let loadedModel = null;
+    gltfLoader.load(
+      `${import.meta.env.BASE_URL}models/lady-justice.glb`,
+      (gltf) => {
+        loadedModel = gltf.scene;
+        loadedModel.updateMatrixWorld(true);
+        const bounds = new THREE.Box3().setFromObject(loadedModel);
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        const desiredHeight = 4.45;
+        const scale = desiredHeight / Math.max(size.y, 0.001);
+        loadedModel.scale.setScalar(scale);
+        loadedModel.position.set(-center.x * scale, -bounds.min.y * scale - 2.0, -center.z * scale);
+        loadedModel.traverse((part) => {
+          if (!part.isMesh) return;
+          part.castShadow = true;
+          part.receiveShadow = true;
+          const materials = Array.isArray(part.material) ? part.material : [part.material];
+          materials.forEach((material) => {
+            if (!material) return;
+            if ("metalness" in material) material.metalness = Math.max(material.metalness, 0.78);
+            if ("roughness" in material) material.roughness = Math.min(material.roughness, 0.32);
+            material.needsUpdate = true;
+          });
+        });
+        // Replace the geometric placeholder only after the GLB is ready.
+        while (statue.children.length) {
+          const child = statue.children[0];
+          statue.remove(child);
+          child.traverse?.((part) => {
+            part.geometry?.dispose?.();
+            const mats = Array.isArray(part.material) ? part.material : [part.material];
+            mats.forEach((mat) => mat?.dispose?.());
+          });
+        }
+        statue.add(loadedModel);
+      },
+      undefined,
+      (error) => console.error("Lady Justice GLB could not be loaded; using fallback model.", error)
+    );
 
     function mesh(geometry, material, parent = statue, p = [0,0,0], r = [0,0,0]) {
       const o = new THREE.Mesh(geometry, material);
